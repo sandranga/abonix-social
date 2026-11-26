@@ -3,7 +3,7 @@
    shows it fills the top and fades into the app's dark background; the text
    sits below it. The solution comes on the next slides. #}
 {% block style %}
-.tpl-problem { padding: 0; color: #fff; background: var(--ink); }
+.tpl-problem { padding: 0; color: var(--text); background: var(--ink); }
 .photo { position: absolute; left: 0; right: 0; top: 0; height: 900px; background-size: cover; background-position: center; }
 .shade { position: absolute; left: 0; right: 0; top: 0; height: 902px;
   background: linear-gradient(180deg, rgba(15,23,42,.25) 0%, rgba(15,23,42,.1) 30%, rgba(15,23,42,.55) 62%, var(--ink) 100%); }
@@ -13,8 +13,8 @@
   box-shadow: 0 0 0 6px rgba(220,38,38,.25); }
 .tpl-problem h1 { font-size: 90px; margin-top: 30px; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
 .tpl-problem h1.long { font-size: 78px; }
-.tpl-problem .sub { color: #cbd5e1; opacity: 1; }
-.swipe { position: absolute; right: 84px; bottom: 64px; font-size: 26px; font-weight: 700; color: var(--sky-light);
+.tpl-problem .sub { color: var(--text-2); opacity: 1; }
+.swipe { position: absolute; right: 84px; bottom: 64px; font-size: 26px; font-weight: 700; color: var(--indigo-light);
   display: flex; align-items: center; gap: 10px; z-index: 6; }
 .swipe svg { width: 28px; height: 28px; }
 .credit { position: absolute; top: 28px; right: 32px; font-size: 16px; opacity: .65; }

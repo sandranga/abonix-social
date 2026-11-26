@@ -53,7 +53,10 @@ and the captions to copy, and marks the draft "published manually" so the bot
 never posts it (it counts as the day's post).
 Slides can show a real app screenshot (phone, tablet or browser frame) when they
 talk about that screen. Colours come only from the Abonix palette
-(`frontend/src/theme.ts`): indigo, sky, dark, and the abonix.net indigo→sky gradient.
+(`frontend/src/theme.ts`, shown in [`docs/brand-palette.html`](docs/brand-palette.html)): indigo,
+sky, the indigo→sky signature gradient, and dark (the app's #0F172A→#334155 slate
+gradient, with #F8FAFC / #CBD5E1 text, #818CF8 accents and the colour logo). Every
+template takes its colours from the variables at the top of `templates/base.html`.
 
 Subjects rotate, so the least recently used one comes next. A skipped draft
 counts as used, and a subject you skip twice in 60 days goes behind all the

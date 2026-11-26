@@ -1,0 +1,131 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;font-family:"Inter","Segoe UI",Roboto,Arial,sans-serif;background:#F3F4F6;color:#0F172A}
+.hero{background:linear-gradient(135deg,#4F46E5 0%,#0EA5E9 100%);color:#fff;padding:56px 72px;display:flex;align-items:center;gap:28px}
+.hero img{height:64px;background:#fff;border-radius:20px;padding:14px;box-sizing:content-box}
+.hero h1{font-size:56px;font-weight:800;letter-spacing:-0.03em;line-height:1}
+.hero p{font-size:20px;opacity:.85;margin-top:10px;font-weight:500}
+.wrap{padding:48px 72px 56px}
+h2{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 20px}
+.sec{margin-bottom:44px}
+.brand{display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.fam{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB}
+.fam .big{height:150px;padding:16px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.fam .big b{font-size:20px;font-weight:700}
+.fam .big span{font-size:17px;font-family:Consolas,monospace;opacity:.95}
+.fam .row{display:flex}
+.fam .row div{flex:1;height:64px;padding:8px 10px;font-size:13px;font-family:Consolas,monospace;display:flex;flex-direction:column;justify-content:flex-end}
+.fam .row i{font-style:normal;font-family:"Segoe UI",sans-serif;font-size:11px;opacity:.8;text-transform:uppercase;letter-spacing:.05em}
+.fam .name{padding:12px 16px;font-size:15px;font-weight:600;color:#334155}
+.grads{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:20px}
+.grad{height:150px;border-radius:16px;padding:18px 20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.grad b{font-size:20px;font-weight:700}
+.grad span{font-size:14px;font-family:Consolas,monospace;opacity:.9;margin-top:4px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.theme{border-radius:20px;padding:32px}
+.theme h3{font-size:26px;font-weight:800;letter-spacing:-0.02em;margin-bottom:20px}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.chip .c{height:72px;border-radius:12px}
+.chip b{display:block;font-size:13px;font-weight:600;margin-top:8px}
+.chip span{font-size:13px;font-family:Consolas,monospace;opacity:.8}
+.card{border-radius:16px;padding:24px}
+.card .t{font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1.15}
+.card .s{font-size:16px;margin-top:8px;line-height:1.45}
+.btn{display:inline-block;margin-top:16px;padding:10px 20px;border-radius:12px;font-weight:600;font-size:15px}
+.pill{display:inline-block;margin-left:10px;padding:5px 12px;border-radius:8px;font-weight:600;font-size:13px}
+.type{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+.box{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:24px 28px}
+.box .l{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#64748B;font-weight:600;margin-bottom:10px}
+.box li{list-style:none;font-size:16px;margin:6px 0;color:#334155}
+</style></head><body>
+
+<div class="hero">
+  <img src="../assets/brand/abonix-mark-transparent.png" onerror="this.remove()">
+  <div><h1>Abonix Brand Palette</h1><p>Colors, gradients &amp; type for social media and marketing</p></div>
+</div>
+
+<div class="wrap">
+<div class="sec"><h2>Brand colors · used in both themes</h2>
+<div class="brand">
+  <div class="fam"><div class="big" style="background:#4F46E5"><b>Indigo</b><span>#4F46E5</span></div>
+    <div class="row"><div style="background:#818CF8;color:#1E1B4B"><i>Light</i>#818CF8</div><div style="background:#4338CA;color:#fff"><i>Dark</i>#4338CA</div></div>
+    <div class="name">Primary</div></div>
+  <div class="fam"><div class="big" style="background:#0EA5E9"><b>Sky</b><span>#0EA5E9</span></div>
+    <div class="row"><div style="background:#38BDF8;color:#082F49"><i>Light</i>#38BDF8</div><div style="background:#0284C7;color:#fff"><i>Dark</i>#0284C7</div></div>
+    <div class="name">Secondary</div></div>
+  <div class="fam"><div class="big" style="background:#16A34A"><b>Green</b><span>#16A34A</span></div>
+    <div class="row"><div style="background:#4ADE80;color:#052E16"><i>Light</i>#4ADE80</div></div>
+    <div class="name">Success</div></div>
+  <div class="fam"><div class="big" style="background:#F59E0B;color:#1C1917"><b>Amber</b><span>#F59E0B</span></div>
+    <div class="row"><div style="background:#FBBF24;color:#451A03"><i>Light</i>#FBBF24</div></div>
+    <div class="name">Warning</div></div>
+  <div class="fam"><div class="big" style="background:#DC2626"><b>Red</b><span>#DC2626</span></div>
+    <div class="row"><div style="background:#F87171;color:#450A0A"><i>Light</i>#F87171</div></div>
+    <div class="name">Error</div></div>
+</div></div>
+
+<div class="sec"><h2>Gradients</h2>
+<div class="grads">
+  <div class="grad" style="background:linear-gradient(135deg,#4F46E5 0%,#0EA5E9 100%)"><b>Signature</b><span>135° · #4F46E5 → #0EA5E9</span></div>
+  <div class="grad" style="background:linear-gradient(145deg,#3730A3 0%,#4F46E5 25%,#1D4ED8 55%,#0284C7 100%)"><b>Hero (deep)</b><span>145° · #3730A3 → #4F46E5 → #1D4ED8 → #0284C7</span></div>
+  <div class="grad" style="background:linear-gradient(135deg,#0F172A 0%,#334155 100%)"><b>Slate</b><span>135° · #0F172A → #334155</span></div>
+</div></div>
+
+<div class="sec"><h2>Themes</h2>
+<div class="themes">
+  <div class="theme" style="background:#FFFFFF;border:1px solid #E5E7EB">
+    <h3 style="color:#212121">Light theme</h3>
+    <div class="sw" style="color:#212121">
+      <div class="chip"><div class="c" style="background:#F3F4F6;border:1px solid #E5E7EB"></div><b>Background</b><span>#F3F4F6</span></div>
+      <div class="chip"><div class="c" style="background:#FFFFFF;border:1px solid #E5E7EB"></div><b>Surface</b><span>#FFFFFF</span></div>
+      <div class="chip"><div class="c" style="background:#4F46E5"></div><b>Accent</b><span>#4F46E5</span></div>
+      <div class="chip"><div class="c" style="background:#212121"></div><b>Text</b><span>#000 · 87%</span></div>
+      <div class="chip"><div class="c" style="background:#666666"></div><b>Text secondary</b><span>#000 · 60%</span></div>
+      <div class="chip"><div class="c" style="background:#E0E0E0"></div><b>Divider</b><span>#000 · 12%</span></div>
+      <div class="chip"><div class="c" style="background:#0EA5E9"></div><b>Secondary</b><span>#0EA5E9</span></div>
+      <div class="chip"><div class="c" style="background:#4338CA"></div><b>Accent hover</b><span>#4338CA</span></div>
+    </div>
+    <div class="card" style="background:#F3F4F6">
+      <div class="card" style="background:#fff;border:1px solid #E5E7EB">
+        <div class="t" style="color:#212121">Your gym, organized.</div>
+        <div class="s" style="color:#666">Memberships, check-ins and payments in one place.</div>
+        <span class="btn" style="background:#4F46E5;color:#fff">Start free</span><span class="pill" style="background:#EEF2FF;color:#4F46E5">New</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="theme" style="background:#0F172A">
+    <h3 style="color:#F8FAFC">Dark theme</h3>
+    <div class="sw" style="color:#F8FAFC">
+      <div class="chip"><div class="c" style="background:#0F172A;border:1px solid #334155"></div><b>Background</b><span>#0F172A</span></div>
+      <div class="chip"><div class="c" style="background:#1E293B"></div><b>Surface</b><span>#1E293B</span></div>
+      <div class="chip"><div class="c" style="background:#818CF8"></div><b>Accent</b><span>#818CF8</span></div>
+      <div class="chip"><div class="c" style="background:#F8FAFC"></div><b>Text</b><span>#F8FAFC</span></div>
+      <div class="chip"><div class="c" style="background:#CBD5E1"></div><b>Text secondary</b><span>#CBD5E1</span></div>
+      <div class="chip"><div class="c" style="background:#64748B"></div><b>Text muted</b><span>#64748B</span></div>
+      <div class="chip"><div class="c" style="background:#334155"></div><b>Raised</b><span>#334155</span></div>
+      <div class="chip"><div class="c" style="background:#A5B4FC"></div><b>Accent hover</b><span>#A5B4FC</span></div>
+    </div>
+    <div class="card" style="background:#0F172A;border:1px solid rgba(148,163,184,.24)">
+      <div class="card" style="background:#1E293B;border:1px solid rgba(148,163,184,.24)">
+        <div class="t" style="color:#F8FAFC">Your gym, organized.</div>
+        <div class="s" style="color:#CBD5E1">Memberships, check-ins and payments in one place.</div>
+        <span class="btn" style="background:#818CF8;color:#0F172A">Start free</span><span class="pill" style="background:rgba(129,140,248,.18);color:#818CF8">New</span>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec" style="margin-bottom:0"><h2>Typography &amp; shape</h2>
+<div class="type">
+  <div class="box"><div class="l">Inter</div>
+    <div style="font-size:44px;font-weight:800;letter-spacing:-0.03em;line-height:1.1">Headlines · ExtraBold 800</div>
+    <div style="font-size:24px;font-weight:600;margin-top:10px;color:#334155">Subtitles &amp; buttons · SemiBold 600</div>
+    <div style="font-size:18px;font-weight:400;margin-top:8px;color:#64748B">Body text · Regular 400, letter-spacing −0.03em on headlines</div></div>
+  <div class="box"><div class="l">Corner radius</div>
+    <ul><li>Cards: <b>16px</b></li><li>General surfaces: <b>14px</b></li><li>Buttons: <b>10–12px</b></li><li>Chips / pills: <b>8px</b></li><li>Dialogs: <b>18px</b></li></ul></div>
+</div></div>
+</div>
+</body></html>

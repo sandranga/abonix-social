@@ -2,12 +2,14 @@
 {% block style %}
 .tpl-slide { justify-content: center; padding-bottom: 170px; }
 .tpl-slide .count { position: absolute; top: 88px; right: 84px; font-size: 28px; font-weight: 700; opacity: .7; letter-spacing: .04em; }
-.tpl-slide .num { font-size: 210px; line-height: .8; font-weight: 800; opacity: .18; letter-spacing: -0.04em; }
+.tpl-slide .num { font-size: 210px; line-height: .8; font-weight: 800; opacity: .18; letter-spacing: -0.03em; }
 .tpl-slide h1 { font-size: 96px; margin-top: 18px; }
 .tpl-slide h1.long { font-size: 80px; }
 .tpl-slide .body { font-size: 46px; line-height: 1.32; font-weight: 500; margin-top: 40px; opacity: .95; max-width: 900px; }
 .tpl-slide .rule { width: 140px; height: 10px; border-radius: 10px; background: var(--sky-light); margin-top: 44px; }
 .accent-sky.tpl-slide .rule, .accent-gradient.tpl-slide .rule { background: #fff; }
+.accent-dark.tpl-slide .rule { background: var(--indigo-light); }
+.accent-dark.tpl-slide .num { color: var(--indigo-light); opacity: .35; }
 
 /* With a screenshot: the app is the point of the slide, the text is short. */
 .tpl-slide.has-shot { justify-content: flex-start; padding-top: 190px; }
@@ -21,7 +23,7 @@
 .shot-desktop { left: 60px; right: 60px; bottom: 150px; }
 .shot-desktop .frame { width: 960px; border-radius: 22px; overflow: hidden; background: #fff;
   box-shadow: 0 40px 90px rgba(15,23,42,.45), 0 0 0 1px rgba(255,255,255,.3); }
-.shot-desktop .bar { height: 42px; background: #e2e8f0; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.shot-desktop .bar { height: 42px; background: var(--mist); display: flex; align-items: center; gap: 10px; padding: 0 18px; }
 .shot-desktop .bar i { width: 13px; height: 13px; border-radius: 50%; background: #cbd5e1; display: block; }
 .side .text { max-width: 500px; }
 .side .shot { right: 70px; top: 170px; bottom: 150px; }

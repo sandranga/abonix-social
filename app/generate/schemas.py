@@ -51,7 +51,8 @@ class PostDraft(BaseModel):
     accent: Accent = Field(
         default="indigo",
         description="Culoarea imaginii, doar din paleta Abonix: indigo (principală), sky (albastru deschis), "
-                    "gradient (indigo spre albastru, ca pe abonix.net) sau dark (fundalul închis al aplicației).")
+                    "gradient (indigo spre albastru, ca pe abonix.net; cel mai recognoscibil, bun pentru postări care "
+                    "trebuie să atragă privirea) sau dark (tema închisă a aplicației, accente indigo deschis).")
     hook: str = Field(description="Unghiul/ideea postării într-o frază, pentru evitarea repetițiilor.")
     slides: list[Slide] = Field(
         default_factory=list,

@@ -67,6 +67,9 @@ Facebook: 0–3 hashtag-uri, la final.
 Mereu include #abonix.
 
 ## Identitate vizuală (pentru referință)
-Culori: indigo #4f46e5 (principală), albastru #0ea5e9 (secundară),
-text închis #0f172a, fundal deschis #f3f4f6. Font: Inter.
+Culori (din aplicație, frontend/src/theme.ts): indigo #4f46e5 (principală),
+albastru #0ea5e9 (secundară), gradientul semnătură indigo → albastru (135°).
+Tema închisă: fundal #0f172a, carduri #1e293b, text #f8fafc / #cbd5e1, accente
+#818cf8. Tema deschisă: fundal #f3f4f6 sau alb, accente #4f46e5, text aproape
+negru. Font: Inter, titluri ExtraBold.
 Textul de pe imagine îl pune template-ul; tu scrii doar titlul și subtitlul.
