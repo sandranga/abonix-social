@@ -16,7 +16,7 @@ from app.config import get_settings
 log = logging.getLogger(__name__)
 
 Format = Literal["single", "carousel", "reel"]
-Template = Literal["feature", "quote", "split", "photo", "offer", "number"]
+Template = Literal["feature", "quote", "split", "photo", "problem", "offer", "number"]
 
 
 class RequestPlan(BaseModel):
@@ -25,7 +25,8 @@ class RequestPlan(BaseModel):
         "Coperta: feature = captură reală din aplicație (alege-o când e vorba de o funcționalitate sau "
         "cererea pomenește aplicația, ecrane, capturi); photo = fotografie de stoc (când cere o poză, oameni, "
         "un tip de club); offer = card cu prețul unui plan; number = o cifră din facts; split = înainte/după "
-        "(Excel/caiet vs Abonix); quote = doar text mare (anunțuri, sfaturi, citate)."))
+        "(Excel/caiet vs Abonix); problem = doar problema, peste o fotografie care o arată (urmată de "
+        "soluție pe slide-uri); quote = doar text mare (anunțuri, sfaturi, citate)."))
     subject: Optional[str] = Field(default=None, description=(
         "feature: cheia funcționalității; offer: cheia planului; number: cheia cifrei. Altfel null."))
 

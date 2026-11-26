@@ -31,6 +31,11 @@ SAMPLES: list[dict] = [
                   "points_after": ["Lista e gata dimineața", "Memento-uri trimise automat", "Nimeni nu e uitat"]},
     },
     {
+        "template": "problem", "theme": "problem_solution", "subject": "x",
+        "draft": {"headline": "Cine expiră săptămâna asta?", "subline": "Răsfoiești caietul, suni pe rând și tot scapă cineva.",
+                  "accent": "indigo"},
+    },
+    {
         "template": "photo", "theme": "club_type", "subject": "studio de dans",
         "draft": {"headline": "Pentru studiourile de dans", "subline": "Clase, rezervări și abonamente, fără caiet și fără WhatsApp.",
                   "accent": "indigo", "points": ["Calendarul claselor cu locuri rămase", "Înscriere prin link sau cod QR"]},

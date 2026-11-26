@@ -8,9 +8,8 @@ import pytest
 from app import pipeline as pipeline_mod
 from app.models import PostStatus
 from tests.conftest import FakeClaude, good_draft
-from tests.test_pipeline import MONDAY, THURSDAY, Clock, FakeMeta, FakeStore, make
+from tests.test_pipeline import FEATURE_DAY, NO_POST_DAY, PHOTO_DAY, Clock, FakeMeta, FakeStore, make
 
-TUESDAY = date(2026, 11, 10)
 
 
 def prompt(claude, i=-1) -> str:
@@ -40,16 +39,16 @@ def fake_reel(monkeypatch):
 
 async def publish_now(p, post_id):
     await p.approve(post_id)
-    Clock.at = datetime(2026, 11, 9, 16, 31, tzinfo=timezone.utc) + timedelta(days=(p.get(post_id).for_date - MONDAY).days)
+    Clock.at = datetime(2026, 11, 9, 16, 31, tzinfo=timezone.utc) + timedelta(days=(p.get(post_id).for_date - date(2026, 11, 9)).days)
     return await p.publish(post_id)
 
 
 # ---------------------------------------------------------------- formats
-async def test_monday_is_a_carousel_published_as_one(settings, tmp_path):
+async def test_feature_carousel_published_as_one(settings, tmp_path):
     settings.dry_run = False
     meta = FakeMeta()
     p, _ = make(settings, tmp_path, store=FakeStore(), meta=meta)
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     assert post.format == "carousel"
     # cover + 2 slides + "link în bio"
     assert len(post.media_paths) == 4 and all(Path(m).is_file() for m in post.media_paths)
@@ -63,11 +62,11 @@ async def test_monday_is_a_carousel_published_as_one(settings, tmp_path):
     assert done.media_urls[0] == done.image_url
 
 
-async def test_tuesday_is_a_reel(settings, tmp_path, fake_reel):
+async def test_reel_is_published_as_a_video(settings, tmp_path, fake_reel):
     settings.dry_run = False
     meta = FakeMeta()
     p, _ = make(settings, tmp_path, store=FakeStore(), meta=meta)
-    post = await p.generate_for(TUESDAY)
+    post = await p.generate_custom(NO_POST_DAY, "un reel cu un sfat", fmt="reel", template="quote")
     assert post.format == "reel" and post.media_paths[0].endswith(".mp4")
     assert len(fake_reel[0]) == 4  # the reel is made of cover + slides + final slide
 
@@ -80,16 +79,16 @@ async def test_tuesday_is_a_reel(settings, tmp_path, fake_reel):
 
 async def test_single_image_drops_slides(settings, tmp_path):
     p, _ = make(settings, tmp_path)
-    post = await p.generate_for(THURSDAY)
+    post = await p.generate_for(PHOTO_DAY)
     assert post.format == "single" and post.content["slides"] == [] and len(post.media_paths) == 1
 
 
 async def test_prompt_states_the_format(settings, tmp_path):
     claude = FakeClaude()
     p, _ = make(settings, tmp_path, claude=claude)
-    await p.generate_for(MONDAY)
+    await p.generate_for(FEATURE_DAY)
     assert "Format: carusel" in prompt(claude)
-    await p.generate_for(THURSDAY)
+    await p.generate_for(PHOTO_DAY)
     assert "Format: o singură imagine" in prompt(claude)
 
 
@@ -106,10 +105,10 @@ async def test_slide_rules(settings, tmp_path):
 async def test_feedback_is_remembered_for_later_posts(settings, tmp_path):
     claude = FakeClaude()
     p, _ = make(settings, tmp_path, claude=claude)
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     await p.regenerate(post.id, feedback="fără emoji în caption")
     assert p.get(post.id).feedback == ["fără emoji în caption"]
-    await p.generate_for(THURSDAY)
+    await p.generate_for(PHOTO_DAY)
     assert "fără emoji în caption" in prompt(claude) and "Instrucțiuni date recent" in prompt(claude)
 
 
@@ -121,16 +120,16 @@ async def test_standing_rules(settings, tmp_path):
     assert p.remove_rule(2) == "de șters" and p.rules() == ["titlul fără semn de exclamare"]
     with pytest.raises(ValueError):
         p.remove_rule(5)
-    await p.generate_for(MONDAY)
+    await p.generate_for(FEATURE_DAY)
     assert "Regulile permanente" in prompt(claude) and "titlul fără semn de exclamare" in prompt(claude)
 
 
 async def test_skipped_subject_goes_back(settings, tmp_path):
     p, _ = make(settings, tmp_path)
-    first = await p.generate_for(MONDAY)
+    first = await p.generate_for(FEATURE_DAY)
     assert first.subject == "reminders"
     await p.skip(first.id)
-    second = await p.generate_for(MONDAY + timedelta(days=7))
+    second = await p.generate_for(FEATURE_DAY + timedelta(days=7))
     assert second.subject == "checkin"  # a skip no longer brings the subject straight back
     assert "memento-urile automate" in " ".join(p.rejected_hooks("feature"))
 
@@ -140,7 +139,7 @@ async def test_subject_skipped_twice_goes_last(settings, tmp_path):
     from app.models import Post
 
     p, _ = make(settings, tmp_path)
-    plan = pipeline_mod.content.weekday_plan(0)
+    plan = pipeline_mod.content.weekday_plan(FEATURE_DAY.weekday())
     with db.session() as s:
         # reminders: oldest use, so it would normally come next...
         for d in (date(2026, 10, 1), date(2026, 10, 8)):
@@ -162,7 +161,7 @@ async def test_season_and_stories_reach_the_prompt(settings, tmp_path, monkeypat
     claude = FakeClaude()
     p, _ = make(settings, tmp_path, claude=claude)
     monkeypatch.setattr(pipeline_mod.content, "stories", lambda: [{"key": "x", "consent": True, "quote": "„Merge.”"}])
-    await p.generate_for(MONDAY)  # November
+    await p.generate_for(FEATURE_DAY)  # November
     assert "Toamna, sezon plin" in prompt(claude)
     assert "Povești reale cu acord" in prompt(claude) and "„Merge.”" in prompt(claude)
 
@@ -187,7 +186,7 @@ async def test_metrics_report_and_examples(settings, tmp_path):
     meta = FakeMeta()
     claude = FakeClaude()
     p, n = make(settings, tmp_path, claude=claude, store=FakeStore(), meta=meta)
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     await publish_now(p, post.id)
 
     assert await p.collect_metrics() == 1
@@ -201,13 +200,13 @@ async def test_metrics_report_and_examples(settings, tmp_path):
     assert "Pe teme:" in report and "feature" in report and got.content["headline"] in report
     assert p.best_examples()[0]["headline"] == got.content["headline"]
 
-    await p.generate_for(THURSDAY)
+    await p.generate_for(PHOTO_DAY)
     assert "Postări aprobate care au mers bine" in prompt(claude)
 
 
 async def test_no_metrics_in_dry_run(settings, tmp_path):
     p, _ = make(settings, tmp_path, meta=FakeMeta())
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     await publish_now(p, post.id)
     assert await p.collect_metrics() == 0
     assert "Nicio postare cu statistici" in p.report_text()
@@ -239,10 +238,10 @@ def test_migration_adds_every_new_column(tmp_path):
 async def test_custom_post_is_extra_and_keeps_its_request(settings, tmp_path):
     claude = FakeClaude()
     p, _ = make(settings, tmp_path, claude=claude)
-    daily = await p.generate_for(MONDAY)
+    daily = await p.generate_for(FEATURE_DAY)
     await p.approve(daily.id)
 
-    post = await p.generate_custom(MONDAY, "anunță programul redus de Crăciun")
+    post = await p.generate_custom(FEATURE_DAY, "anunță programul redus de Crăciun")
     assert post.extra and post.theme == "custom" and post.format == "single" and len(post.media_paths) == 1
     assert "«anunță programul redus de Crăciun»" in prompt(claude)
     assert p.get(daily.id).status == PostStatus.approved  # the daily post is untouched
@@ -254,7 +253,7 @@ async def test_custom_post_is_extra_and_keeps_its_request(settings, tmp_path):
 async def test_custom_photo_post_uses_a_stock_photo(settings, tmp_path):
     claude = FakeClaude()
     p, _ = make(settings, tmp_path, claude=claude)
-    post = await p.generate_custom(MONDAY, "pentru cluburile de înot", template="photo")
+    post = await p.generate_custom(FEATURE_DAY, "pentru cluburile de înot", template="photo")
     assert post.template == "photo" and post.photo and "photo_query" in prompt(claude)
 
 
@@ -275,7 +274,7 @@ async def test_post_uses_claudes_reading_of_the_request(settings, tmp_path, fake
 
     claude = FakeClaude(request_plan=RequestPlan(format="carousel", template="feature", subject="reminders"))
     p, _ = make(settings, tmp_path, claude=claude)
-    post = await p.generate_custom(MONDAY, "carusel despre memento-uri, cu capturi")
+    post = await p.generate_custom(FEATURE_DAY, "carusel despre memento-uri, cu capturi")
     assert (post.format, post.template, post.subject) == ("carousel", "feature", "reminders")
     assert post.request == "carusel despre memento-uri, cu capturi" and len(post.media_paths) == 4
     sent = prompt(claude)
@@ -291,7 +290,7 @@ async def test_unknown_key_from_claude_falls_back_to_text(settings, tmp_path):
 
     claude = FakeClaude(request_plan=RequestPlan(format="single", template="feature", subject="teleportare"))
     p, _ = make(settings, tmp_path, claude=claude)
-    post = await p.generate_custom(MONDAY, "ceva despre teleportare")
+    post = await p.generate_custom(FEATURE_DAY, "ceva despre teleportare")
     assert post.template == "quote" and post.subject == "ceva despre teleportare"
 
 
@@ -310,7 +309,7 @@ async def test_slides_can_show_screens_and_unknown_ones_are_dropped(settings, tm
     assert not any("Slide 3: textul" in i for i in issues)  # without a screen 25 is fine
 
     p, _ = make(settings, tmp_path, claude=FakeClaude(drafts=[good_draft(slides=slides)]))
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     assert [s["screen"] for s in post.content["slides"]] == ["memento-setari.webp", None]
 
 

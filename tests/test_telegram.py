@@ -1,8 +1,11 @@
+from datetime import time
 from pathlib import Path
+
+import pytest
 
 from app.approve.telegram import TelegramBot, TelegramNotifier, keyboard
 from tests.conftest import FakeClaude
-from tests.test_pipeline import MONDAY, THURSDAY, make
+from tests.test_pipeline import FEATURE_DAY, NO_POST_DAY, PHOTO_DAY, PROBLEM_DAY, make
 
 
 class FakeAPI:
@@ -25,7 +28,7 @@ class FakeAPI:
 
 async def test_carousel_draft_is_an_album_then_buttons(settings, tmp_path):
     p, _ = make(settings, tmp_path)
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     api = FakeAPI()
     chat, ids = await TelegramNotifier(api, [42]).send_draft(post, None)
     album = next(c for c in api.calls if c[0] == "sendMediaGroup")
@@ -45,7 +48,7 @@ async def test_reel_draft_is_a_video(settings, tmp_path, monkeypatch):
 
     monkeypatch.setattr(pipeline_mod, "make_reel", make_reel)
     p, _ = make(settings, tmp_path)
-    post = await p.generate_for(MONDAY.replace(day=10))  # Tuesday
+    post = await p.generate_custom(NO_POST_DAY, "un reel cu un sfat", fmt="reel", template="quote")
     api = FakeAPI()
     await TelegramNotifier(api, [42]).send_draft(post, None)
     assert api.methods()[0] == "sendVideo" and "REEL" in api.calls[0][1]["caption"]
@@ -53,7 +56,7 @@ async def test_reel_draft_is_a_video(settings, tmp_path, monkeypatch):
 
 async def test_single_draft_is_a_photo(settings, tmp_path):
     p, _ = make(settings, tmp_path)
-    post = await p.generate_for(THURSDAY)
+    post = await p.generate_for(PHOTO_DAY)
     api = FakeAPI()
     await TelegramNotifier(api, [42]).send_draft(post, None)
     assert api.methods()[0] == "sendPhoto"
@@ -78,7 +81,7 @@ async def test_rule_and_report_commands(settings, tmp_path):
 
 async def test_reply_feedback_is_stored(settings, tmp_path):
     p, _ = make(settings, tmp_path, claude=FakeClaude())
-    post = await p.generate_for(MONDAY)
+    post = await p.generate_for(FEATURE_DAY)
     api = FakeAPI()
     bot = TelegramBot(api, p, [42])
     await bot.handle({"message": {"chat": {"id": 42}, "text": "mai scurt",
@@ -117,7 +120,7 @@ async def test_manual_publish_button(settings, tmp_path):
     from app.models import PostStatus
 
     p, _ = make(settings, tmp_path, claude=FakeClaude())
-    post = await p.generate_for(MONDAY)  # a carousel
+    post = await p.generate_for(FEATURE_DAY)  # a carousel
     api = FakeAPI()
     bot = TelegramBot(api, p, [42])
     buttons = [b["callback_data"] for row in keyboard(post)["inline_keyboard"] for b in row]
@@ -132,7 +135,7 @@ async def test_manual_publish_button(settings, tmp_path):
 
     assert p.get(post.id).status == PostStatus.manual
     assert await p.publish_due() == []                       # the bot never publishes it
-    assert (await p.generate_for(MONDAY)).id == post.id      # it counts as the day's post
+    assert (await p.generate_for(FEATURE_DAY)).id == post.id      # it counts as the day's post
 
 
 async def test_music_request_says_so_and_keeps_the_reel_silent(settings, tmp_path, monkeypatch):
@@ -164,3 +167,69 @@ async def test_music_request_says_so_and_keeps_the_reel_silent(settings, tmp_pat
     api2 = FakeAPI()
     await TelegramNotifier(api2, [42]).send_draft(post, None)
     assert "📲 Public eu din aplicație" in api2.calls[0][1]["caption"]  # the draft repeats it
+
+
+async def test_text_only_button_keeps_the_images(settings, tmp_path):
+    from tests.conftest import good_draft
+
+    claude = FakeClaude(drafts=[good_draft(), good_draft(headline="Alt titlu", caption_fb="Text nou. Link în bio.")])
+    p, _ = make(settings, tmp_path, claude=claude)
+    post = await p.generate_for(FEATURE_DAY)
+    files = [(m, Path(m).stat().st_mtime_ns) for m in post.media_paths]
+    bot = TelegramBot(FakeAPI(), p, [42])
+    assert f"t:{post.id}:1" in [b["callback_data"] for row in keyboard(post)["inline_keyboard"] for b in row]
+
+    await bot.on_callback({"id": "cb", "message": {"chat": {"id": 42}}, "data": f"t:{post.id}:1"})
+    new = p.get(post.id)
+    assert new.revision == 2 and new.content["caption_fb"] == "Text nou. Link în bio."
+    assert new.content["headline"] == post.content["headline"]  # what's on the image stays
+    assert new.media_paths == post.media_paths and [(m, Path(m).stat().st_mtime_ns) for m in new.media_paths] == files
+    assert "Rescrie DOAR textele" in claude.beta.messages.calls[-1]["messages"][0]["content"]
+
+
+async def test_hour_button_reschedules_a_draft(settings, tmp_path):
+    from app.approve.telegram import hours_keyboard
+    from app.models import PostStatus
+
+    p, _ = make(settings, tmp_path)
+    post = await p.generate_for(FEATURE_DAY)
+    api = FakeAPI()
+    bot = TelegramBot(api, p, [42])
+    await bot.on_callback({"id": "cb", "message": {"chat": {"id": 42}}, "data": f"o:{post.id}:1"})
+    picker = api.calls[-1][1]["reply_markup"]
+    assert picker == hours_keyboard(post, ["08:00", "10:00", "12:00", "14:00", "16:00", "18:30", "20:00", "21:30"])
+
+    await bot.on_callback({"id": "cb", "message": {"chat": {"id": 42}}, "data": f"h:{post.id}:1:2000"})
+    assert p.get(post.id).publish_time == "20:00"
+    assert any("se publică 15.11 la 20:00" in c[1].get("text", "") for c in api.calls)
+    approved = await p.approve(post.id)
+    assert approved.status == PostStatus.approved
+    assert approved.scheduled_for.replace(tzinfo=None).hour == 18  # 20:00 Bucharest = 18:00 UTC
+
+
+async def test_reply_with_an_hour_moves_an_approved_post(settings, tmp_path):
+    from app.approve.telegram import parse_time
+
+    assert parse_time("21:15") == time(21, 15) and parse_time("ora 9.30") == time(9, 30)
+    assert parse_time("la 20") == time(20, 0) and parse_time("25:00") is None and parse_time("mai scurt") is None
+
+    p, _ = make(settings, tmp_path)
+    post = await p.generate_for(FEATURE_DAY)
+    await p.approve(post.id)
+    api = FakeAPI()
+    bot = TelegramBot(api, p, [42])
+    msg = {"chat": {"id": 42}, "text": "21:15", "reply_to_message": {"message_id": post.telegram_message_ids[-1]}}
+    await bot.handle({"message": msg})
+    moved = p.get(post.id)
+    assert moved.publish_time == "21:15" and moved.scheduled_for.replace(tzinfo=None).hour == 19
+
+    await bot.handle({"message": {"chat": {"id": 42}, "text": f"/ora {post.id} 07:00"}})
+    assert "a trecut" not in api.calls[-1][1]["text"] and p.get(post.id).publish_time == "07:00"
+
+
+async def test_an_hour_already_past_is_refused(settings, tmp_path):
+    p, _ = make(settings, tmp_path)
+    post = await p.generate_custom(PROBLEM_DAY, "x", fmt="single", template="quote")  # the clock is 08:00 that day
+    with pytest.raises(ValueError, match="a trecut"):
+        await p.set_publish_time(post.id, time(7, 0))
+    assert p.get(post.id).publish_time is None

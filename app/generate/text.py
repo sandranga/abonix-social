@@ -45,6 +45,7 @@ class Brief:
     season: dict[str, Any] | None = None
     screens: dict[str, list[str]] = field(default_factory=dict)  # for slides; default: every feature
     stories: list[dict[str, Any]] = field(default_factory=list)
+    text_only: bool = False  # rewrite only the captions; the images stay as they are
 
 
 SYSTEM_RULES = """\
@@ -142,6 +143,13 @@ def build_user_message(b: Brief) -> str:
         parts.append(
             "Varianta anterioară a acestei postări (scrie una nouă, diferită):\n"
             + json.dumps(b.previous, ensure_ascii=False, indent=1)
+        )
+    if b.text_only:
+        parts.append(
+            "Rescrie DOAR textele postării: caption_ig, caption_fb, hashtag-urile și hook-ul. Imaginile sunt "
+            "deja gata și rămân exact cum sunt, deci păstrează identic headline, subline, points, points_after, "
+            "slides, screen, photo_query, accent și alt_text din varianta anterioară. Caption-urile noi trebuie "
+            "să se potrivească cu ce scrie pe imagini, dar să fie scrise altfel decât înainte."
         )
     if b.review_issues:
         parts.append("Corectează aceste probleme găsite la verificare:\n- " + "\n- ".join(b.review_issues))

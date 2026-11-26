@@ -7,17 +7,24 @@ from app.config import ASSETS_DIR
 def test_every_weekday_resolves():
     plans = [content.day_plan(date(2026, 11, 9 + i)) for i in range(7)]  # Mon..Sun
     assert [p.theme if p else None for p in plans] == [
-        "feature", "tip", "problem_solution", "club_type", "offer", "number", None]
+        "problem_solution", None, "club_type", None, None, None, "feature"]
+    assert [(p.template, p.format) for p in plans if p] == [
+        ("problem", "carousel"), ("photo", "single"), ("feature", "carousel")]
 
 
 def test_calendar_subjects_exist_in_product_sheet():
-    days = content.calendar()["days"]
-    for key in days[0]["subjects"]:
+    plans = {p.theme: p for p in content.all_plans()}
+    for key in plans["feature"].subjects:
         assert content.feature(key), key
-    for key in days[4]["subjects"]:
+    for key in plans["offer"].subjects:
         assert content.offer(key), key
-    for key in days[5]["subjects"]:
+    for key in plans["number"].subjects:
         assert key in content.facts(), key
+
+
+def test_unscheduled_themes_still_resolve():
+    assert content.theme_plan("tip").template == "quote"  # old drafts can regenerate
+    assert "Prețul îl pune template-ul" in content.custom_plan("x", template="offer").guidance
 
 
 def test_every_screen_file_exists():

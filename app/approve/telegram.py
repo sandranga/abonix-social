@@ -6,7 +6,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime
+import re
+from datetime import datetime, time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -45,6 +46,7 @@ HELP = """Comenzi:
 /post TEXT – o postare scrisă acum după cererea ta. Spune ce vrei: reel,
   carusel, o poză, o funcționalitate cu capturi din aplicație, un plan cu preț…
   de ex. /post reel despre tableta de la intrare, cu capturi din aplicație
+/ora ID HH:MM – publică postarea ID la altă oră (și după aprobare), de ex. /ora 12 20:00
 /raport – ce a mers în ultimele 30 de zile (reach, salvări, distribuiri)
 /regula TEXT – o regulă pe care o respect la fiecare postare
 /reguli – regulile tale · /sterge_regula N – șterge regula N
@@ -56,7 +58,10 @@ HELP = """Comenzi:
 
 La un draft: apasă un buton sau răspunde (reply) la mesajul lui cu instrucțiuni,
 de ex. „titlul mai scurt, fără emoji”, și îl regenerez cu ele. Țin minte
-instrucțiunile și le aplic și la postările următoare când sunt generale."""
+instrucțiunile și le aplic și la postările următoare când sunt generale.
+✏️ Doar textul: alt caption și alte hashtag-uri, imaginile rămân la fel.
+🕐 Altă oră: alegi ora publicării; pentru altă oră decât cele din listă,
+răspunde la draft doar cu ora, de ex. 21:15."""
 
 
 ZILE = ["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"]
@@ -67,6 +72,20 @@ def parse_weekday(arg: str) -> int | None:
     plain = str.maketrans("ăâîșşțţ", "aaisstt")
     a = arg.strip().lower().translate(plain)
     return next((i for i, z in enumerate(ZILE) if z.translate(plain) == a), None)
+
+
+# The 🕐 button's choices; any other hour: reply to the draft with it, e.g. 21:15.
+HOURS = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:30", "20:00", "21:30"]
+TIME_RE = re.compile(r"^(?:ora\s*|la\s*)?(\d{1,2})(?:[:.](\d{2}))?$", re.IGNORECASE)
+
+
+def parse_time(arg: str) -> time | None:
+    """'21:15', '9.30', 'ora 20', 'la 7:05' -> a time; anything else -> None."""
+    m = TIME_RE.match(arg.strip())
+    if not m:
+        return None
+    h, mins = int(m.group(1)), int(m.group(2) or 0)
+    return time(h, mins) if h < 24 and mins < 60 else None
 
 
 def _truncate(s: str, n: int) -> str:
@@ -97,11 +116,23 @@ def keyboard(post: Post) -> dict[str, Any]:
     tag = f"{post.id}:{post.revision}"
     rows = [
         [{"text": "✅ Aprob", "callback_data": f"a:{tag}"}, {"text": "⏭ Sar peste", "callback_data": f"s:{tag}"}],
-        [{"text": "🔄 Regenerează", "callback_data": f"r:{tag}"}],
+        [{"text": "🔄 Regenerează", "callback_data": f"r:{tag}"}, {"text": "✏️ Doar textul", "callback_data": f"t:{tag}"}],
     ]
-    if post.template in ("photo", "feature"):
+    if post.template in ("photo", "problem", "feature"):
         rows[1].append({"text": "🖼 Altă imagine", "callback_data": f"i:{tag}"})
+    hour = f" ({post.publish_time})" if post.publish_time else ""
+    rows.append([{"text": f"🕐 Altă oră{hour}", "callback_data": f"o:{tag}"}])
     rows.append([{"text": "📲 Public eu din aplicație", "callback_data": f"m:{tag}"}])
+    return {"inline_keyboard": rows}
+
+
+def hours_keyboard(post: Post, hours: list[str]) -> dict[str, Any]:
+    """The 🕐 choices still ahead on the post's day, 4 per row, then ↩."""
+    tag = f"{post.id}:{post.revision}"
+    buttons = [{"text": ("✓ " if h == post.publish_time else "") + h, "callback_data": f"h:{tag}:{h.replace(':', '')}"}
+               for h in hours]
+    rows = [buttons[i:i + 4] for i in range(0, len(buttons), 4)]
+    rows.append([{"text": "↩ Înapoi", "callback_data": f"k:{tag}"}])
     return {"inline_keyboard": rows}
 
 
@@ -247,7 +278,7 @@ class TelegramBot:
         await self.api.call("setMyCommands", commands=[
             {"command": c, "description": d} for c, d in [
                 ("azi", "Generează draftul de azi"), ("extra", "Încă o postare azi"),
-                ("post", "O postare după cererea ta"),
+                ("post", "O postare după cererea ta"), ("ora", "Altă oră de publicare: /ora ID HH:MM"),
                 ("status", "Ultimele postări"), ("raport", "Ce a mers în ultimele 30 de zile"),
                 ("reguli", "Regulile tale pentru postări"),
                 ("pauza", "Oprește automatizarea"), ("reia", "Pornește automatizarea"),
@@ -298,6 +329,12 @@ class TelegramBot:
             return
         reply_to = (msg.get("reply_to_message") or {}).get("message_id")
         if reply_to and text and not text.startswith("/"):
+            at = parse_time(text)
+            if at:  # just an hour: publish at that hour (drafts and approved posts)
+                post = self.pipeline.find_by_message(reply_to, (PostStatus.draft, PostStatus.approved))
+                if post:
+                    await self.reschedule(chat, post.id, at)
+                    return
             post = self.pipeline.find_by_message(reply_to)
             if post:
                 await self.api.call("sendMessage", chat_id=chat, text=f"🔄 Regenerez #{post.id} cu instrucțiunile tale…")
@@ -342,6 +379,13 @@ class TelegramBot:
                 await self.api.call("sendMessage", chat_id=chat, text=MUSIC_NOTE)
             await self.api.call("sendMessage", chat_id=chat, text="⏳ Citesc cererea și scriu postarea…")
             await self.pipeline.generate_custom(self.pipeline.today(), arg.strip())
+        elif cmd == "/ora":
+            pid, _, hour = arg.strip().lstrip("#").partition(" ")
+            at = parse_time(hour)
+            if not pid.isdigit() or at is None:
+                await self.api.call("sendMessage", chat_id=chat, text="Folosește: /ora 12 20:00 (ID-ul postării și ora)")
+                return
+            await self.reschedule(chat, int(pid), at)
         elif cmd == "/raport":
             await self.api.call("sendMessage", chat_id=chat, text=_truncate(self.pipeline.report_text(), MESSAGE_MAX))
         elif cmd == "/regula":
@@ -377,13 +421,43 @@ class TelegramBot:
         else:
             await self.api.call("sendMessage", chat_id=chat, text="Nu știu comanda asta.\n\n" + HELP)
 
+    async def reschedule(self, chat: int, post_id: int, at: time) -> Post | None:
+        """Sets the hour and says when the post goes out, or why it can't."""
+        try:
+            post = await self.pipeline.set_publish_time(post_id, at)
+        except ValueError as e:
+            await self.api.call("sendMessage", chat_id=chat, text=f"🕐 Nu pot: {e}.")
+            return None
+        when = f"{post.for_date:%d.%m} la {post.publish_time}"
+        if post.status == PostStatus.approved:
+            text = f"🕐 #{post.id} se publică {when}."
+        else:
+            text = f"🕐 #{post.id} se publică {when}, după ce îl aprobi."
+        await self.api.call("sendMessage", chat_id=chat, text=text)
+        if post.status == PostStatus.draft:
+            await self._show_keyboard(post, keyboard(post))
+        return post
+
+    async def _show_keyboard(self, post: Post, markup: dict[str, Any]) -> None:
+        if not post.telegram_chat_id or not post.telegram_message_ids:
+            return
+        try:
+            await self.api.call("editMessageReplyMarkup", chat_id=post.telegram_chat_id,
+                                message_id=post.telegram_message_ids[-1], reply_markup=markup)
+        except Exception as e:  # e.g. "message is not modified"
+            log.info("keyboard not updated: %s", e)
+
+    def _hours_ahead(self, post: Post) -> list[str]:
+        now = self.pipeline.now()
+        return [h for h in HOURS if self.pipeline.slot(post.for_date, time.fromisoformat(h)) > now]
+
     async def on_callback(self, cq: dict[str, Any]) -> None:
         chat = cq["message"]["chat"]["id"]
         if chat not in self.allowed:
             await self.api.call("answerCallbackQuery", callback_query_id=cq["id"], text="Nu ai acces.")
             return
         try:
-            action, post_id, rev = cq["data"].split(":")
+            action, post_id, rev, *more = cq["data"].split(":")
             post_id, rev = int(post_id), int(rev)
         except ValueError:
             await self.api.call("answerCallbackQuery", callback_query_id=cq["id"])
@@ -393,8 +467,24 @@ class TelegramBot:
             await self.api.call("answerCallbackQuery", callback_query_id=cq["id"],
                                 text="Draftul ăsta nu mai e activ.", show_alert=True)
             return
-        texts = {"a": "Aprobat ✅", "s": "Sărit ⏭", "r": "Regenerez 🔄", "i": "Caut altă imagine 🖼",
-                 "m": "Îți trimit fișierele 📲"}
+        if action == "h" and more:
+            at = time(int(more[0][:2]), int(more[0][2:]))
+            await self.api.call("answerCallbackQuery", callback_query_id=cq["id"], text=f"🕐 {at:%H:%M}")
+            await self.reschedule(chat, post_id, at)
+            return
+        if action == "o":
+            hours = self._hours_ahead(post)
+            hint = "Alege ora sau răspunde la draft cu ora, de ex. 21:15" if hours else \
+                "Orele din listă au trecut; răspunde la draft cu ora, de ex. 23:00"
+            await self.api.call("answerCallbackQuery", callback_query_id=cq["id"], text=hint, show_alert=not hours)
+            await self._show_keyboard(post, hours_keyboard(post, hours))
+            return
+        if action == "k":
+            await self.api.call("answerCallbackQuery", callback_query_id=cq["id"])
+            await self._show_keyboard(post, keyboard(post))
+            return
+        texts = {"a": "Aprobat ✅", "s": "Sărit ⏭", "r": "Regenerez 🔄", "t": "Rescriu textul ✏️",
+                 "i": "Caut altă imagine 🖼", "m": "Îți trimit fișierele 📲"}
         await self.api.call("answerCallbackQuery", callback_query_id=cq["id"], text=texts.get(action, ""))
         if action == "a":
             await self.pipeline.approve(post_id)
@@ -402,6 +492,8 @@ class TelegramBot:
             await self.pipeline.skip(post_id)
         elif action == "r":
             await self.pipeline.regenerate(post_id)
+        elif action == "t":
+            await self.pipeline.regenerate(post_id, text_only=True)
         elif action == "i":
             await self.pipeline.regenerate(post_id, image_only=True)
         elif action == "m":

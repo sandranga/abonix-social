@@ -19,12 +19,12 @@ from app.config import ASSETS_DIR, TEMPLATES_DIR
 log = logging.getLogger(__name__)
 
 WIDTH, HEIGHT = 1080, 1350
-TEMPLATES = {"feature", "quote", "split", "photo", "offer", "number"}
+TEMPLATES = {"feature", "quote", "split", "photo", "problem", "offer", "number"}
 
 KICKERS = {
     "feature": "Funcționalitate",
     "tip": "Sfatul săptămânii",
-    "problem_solution": "Înainte și după",
+    "problem_solution": "Problemă și soluție",
     "club_type": "Pentru cluburi",
     "offer": "Prețuri",
     "number": "Pe scurt",
@@ -78,12 +78,14 @@ def build_context(template: str, theme: str, subject: str, draft: dict[str, Any]
         ctx["offer"] = off
     elif template == "number":
         ctx["fact"] = content.facts()[subject]
-    elif template == "photo":
+    elif template in content.PHOTO_TEMPLATES:
         if photo_path is None:
-            raise ValueError("photo template needs a photo")
+            raise ValueError(f"{template} template needs a photo")
         ctx["photo_src"] = photo_path.resolve().as_uri()
         ctx["photo_credit"] = photo_credit
-        if ctx["accent"] in ("dark", "gradient"):  # the photo gets a solid brand tint
+        if template == "problem":  # the cover shows only the problem
+            ctx["kicker"] = "Problema"
+        elif ctx["accent"] in ("dark", "gradient"):  # the photo gets a solid brand tint
             ctx["accent"] = "indigo"
     return ctx
 
@@ -149,6 +151,7 @@ async def render_set(template: str, theme: str, subject: str, draft: dict[str, A
                      with_slides: bool = False) -> list[Path]:
     """The cover, plus (for carousels and reels) the slides, all with one browser."""
     ctx = build_context(template, theme, subject, draft, photo_path, photo_credit)
+    ctx["has_slides"] = with_slides
     pages = [(render_html(template, ctx), cover)]
     if with_slides:
         pages += slide_pages(theme, draft, cover.with_suffix(""))

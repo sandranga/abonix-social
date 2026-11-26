@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{# Problem-and-solution carousel cover: only the problem. A stock photo that
+   shows it fills the top and fades into the app's dark background; the text
+   sits below it. The solution comes on the next slides. #}
+{% block style %}
+.tpl-problem { padding: 0; color: #fff; background: var(--ink); }
+.photo { position: absolute; left: 0; right: 0; top: 0; height: 900px; background-size: cover; background-position: center; }
+.shade { position: absolute; left: 0; right: 0; top: 0; height: 902px;
+  background: linear-gradient(180deg, rgba(15,23,42,.25) 0%, rgba(15,23,42,.1) 30%, rgba(15,23,42,.55) 62%, var(--ink) 100%); }
+.text { position: absolute; left: 84px; right: 84px; bottom: 190px; }
+.tpl-problem .kicker { background: rgba(15,23,42,.55); backdrop-filter: blur(6px); }
+.tpl-problem .kicker::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 6px rgba(220,38,38,.25); }
+.tpl-problem h1 { font-size: 90px; margin-top: 30px; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+.tpl-problem h1.long { font-size: 78px; }
+.tpl-problem .sub { color: #cbd5e1; opacity: 1; }
+.swipe { position: absolute; right: 84px; bottom: 64px; font-size: 26px; font-weight: 700; color: var(--sky-light);
+  display: flex; align-items: center; gap: 10px; z-index: 6; }
+.swipe svg { width: 28px; height: 28px; }
+.credit { position: absolute; top: 28px; right: 32px; font-size: 16px; opacity: .65; }
+.tpl-problem .footer .url { display: none; }
+{% endblock %}
+{% block body %}
+<div class="photo" style="background-image:url('{{ photo_src }}')"></div>
+<div class="shade"></div>
+<div class="text">
+  <div class="kicker">{{ kicker }}</div>
+  <h1 class="{{ 'long' if headline|length > 28 }}">{{ headline }}</h1>
+  <p class="sub">{{ subline }}</p>
+</div>
+{% if has_slides|default(false) %}<div class="swipe">Soluția
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+</div>{% endif %}
+{% if photo_credit %}<div class="credit">Foto: {{ photo_credit }}</div>{% endif %}
+{% endblock %}

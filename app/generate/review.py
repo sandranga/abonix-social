@@ -97,7 +97,7 @@ def rule_issues(d: PostDraft, template: str, fmt: str = "single") -> list[str]:
         issues.append("Split are nevoie de exact 3 puncte pe fiecare parte.")
     if template in ("feature", "offer") and len(d.points) > 3:
         issues.append("Maxim 3 puncte pe imagine.")
-    if template == "photo" and not d.photo_query:
+    if template in ("photo", "problem") and not d.photo_query:
         issues.append("Lipsește photo_query pentru fotografie.")
     if not (150 <= len(d.caption_ig) <= 2000):
         issues.append(f"Caption Instagram are {len(d.caption_ig)} caractere (ținta 300-900, max 2000).")

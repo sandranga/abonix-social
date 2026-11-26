@@ -29,7 +29,7 @@ class PostDraft(BaseModel):
         default_factory=list,
         description=(
             "Puncte scurte pe imagine. feature/offer/photo: 0-3 beneficii, max 7 cuvinte fiecare. "
-            "split: exact 3 puncte pentru partea «înainte» (Excel/caiet). Altfel gol."
+            "split: exact 3 puncte pentru partea «înainte» (Excel/caiet). problem și altfel: gol."
         ),
     )
     points_after: list[str] = Field(
@@ -45,7 +45,8 @@ class PostDraft(BaseModel):
         default=None, description="Doar pentru feature: numele fișierului de captură ales din lista dată."
     )
     photo_query: Optional[str] = Field(
-        default=None, description="Doar pentru photo: căutare în engleză pentru o fotografie de stoc, fără text."
+        default=None, description="Doar pentru photo și problem: căutare în engleză pentru o fotografie de "
+                                  "stoc, fără text (la problem, una care arată problema)."
     )
     accent: Accent = Field(
         default="indigo",

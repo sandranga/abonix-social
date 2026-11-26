@@ -56,6 +56,7 @@ class DayPlan:
 
 
 CUSTOM = "custom"
+PHOTO_TEMPLATES = ("photo", "problem")  # covers that need a stock photo
 
 
 def custom_plan(request: str, fmt: str = "single", template: str = "quote",
@@ -68,11 +69,10 @@ def custom_plan(request: str, fmt: str = "single", template: str = "quote",
         "ce nu e în fișă (funcționalități, prețuri, oferte, cifre), nu inventa; scrie doar ce e adevărat."
     )
     # How this kind of cover is written, borrowed from the calendar day that uses it.
-    day = next((weekday_plan(wd) for wd in range(7)
-                if weekday_plan(wd) and weekday_plan(wd).template == template), None)
+    day = next((p for p in all_plans() if p.template == template), None)
     if day and template != "quote":
         guidance += " Cum se scrie acest tip de imagine: " + day.guidance
-    if template == "photo" and "photo_query" not in guidance:
+    if template in PHOTO_TEMPLATES and "photo_query" not in guidance:
         guidance += (" Scrie și `photo_query`: o căutare în engleză pentru o fotografie de stoc reală, "
                      "fără text în ea, potrivită cu subiectul.")
     return DayPlan(weekday=-1, theme=CUSTOM, label="Postare la cerere", template=template,
@@ -99,19 +99,12 @@ def day_plan(d: date) -> DayPlan | None:
 
 
 def theme_plan(theme: str) -> DayPlan | None:
-    """The calendar entry for a theme (extra posts can borrow another day's)."""
-    for wd in range(7):
-        plan = weekday_plan(wd)
-        if plan and plan.theme == theme:
-            return plan
-    return None
+    """The calendar entry for a theme (extra posts can borrow another day's;
+    old drafts of a theme that's no longer scheduled still regenerate)."""
+    return next((p for p in all_plans() if p.theme == theme), None)
 
 
-def weekday_plan(wd: int) -> DayPlan | None:
-    """The theme for a weekday (0 = Monday), or None if it has no post."""
-    entry = calendar()["days"].get(wd)
-    if not entry or entry.get("theme") == "none":
-        return None
+def _plan(entry: dict[str, Any], wd: int) -> DayPlan:
     return DayPlan(
         weekday=wd,
         theme=entry["theme"],
@@ -121,6 +114,20 @@ def weekday_plan(wd: int) -> DayPlan | None:
         subjects=list(entry.get("subjects") or []),
         format=entry.get("format", "single"),
     )
+
+
+def all_plans() -> list[DayPlan]:
+    """The scheduled days, then the unscheduled themes (weekday -1)."""
+    days = [p for p in (weekday_plan(wd) for wd in range(7)) if p]
+    return days + [_plan(e, -1) for e in calendar().get("unscheduled") or []]
+
+
+def weekday_plan(wd: int) -> DayPlan | None:
+    """The theme for a weekday (0 = Monday), or None if it has no post."""
+    entry = calendar()["days"].get(wd)
+    if not entry or entry.get("theme") == "none":
+        return None
+    return _plan(entry, wd)
 
 
 def feature(key: str) -> dict[str, Any] | None:

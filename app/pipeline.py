@@ -53,6 +53,16 @@ class NullNotifier:
         log.info("post #%s -> %s %s", post.id, post.status.value, note)
 
 
+def post_time(post: Post) -> time | None:
+    """The hour picked for this post (🕐), or None for the default."""
+    return time.fromisoformat(post.publish_time) if post.publish_time else None
+
+
+# What's on the images; a text-only regeneration keeps these as they are.
+IMAGE_FIELDS = ("headline", "subline", "points", "points_after", "slides", "screen", "photo_query", "accent",
+                "alt_text")
+
+
 def as_utc(dt: datetime | None) -> datetime | None:
     """SQLite drops tzinfo; everything is stored as UTC."""
     if dt is None:
@@ -115,8 +125,8 @@ class Pipeline:
     def today(self) -> date:
         return self.now().astimezone(self.s.tz).date()
 
-    def slot(self, d: date) -> datetime:
-        return datetime.combine(d, self.s.publish_time, tzinfo=self.s.tz).astimezone(timezone.utc)
+    def slot(self, d: date, at: time | None = None) -> datetime:
+        return datetime.combine(d, at or self.s.publish_time, tzinfo=self.s.tz).astimezone(timezone.utc)
 
     # -------------------------------------------------------------------- kv
     def kv_get(self, key: str) -> str | None:
@@ -141,9 +151,9 @@ class Pipeline:
         with db.session() as s:
             return s.get(Post, post_id)
 
-    def find_by_message(self, message_id: int) -> Post | None:
+    def find_by_message(self, message_id: int, statuses: tuple[PostStatus, ...] = (PostStatus.draft,)) -> Post | None:
         with db.session() as s:
-            posts = s.scalars(select(Post).where(Post.status == PostStatus.draft).order_by(Post.id.desc()).limit(20))
+            posts = s.scalars(select(Post).where(Post.status.in_(statuses)).order_by(Post.id.desc()).limit(20))
             return next((p for p in posts if message_id in (p.telegram_message_ids or [])), None)
 
     def recent(self, limit: int = 30) -> list[Post]:
@@ -327,7 +337,8 @@ class Pipeline:
         return content.theme_plan(post.theme)
 
     async def _generate(self, d: date, plan: content.DayPlan, *, base: Post | None = None,
-                        feedback: str | None = None, image_only: bool = False, extra: bool = False,
+                        feedback: str | None = None, image_only: bool = False, text_only: bool = False,
+                        extra: bool = False,
                         subject: str | None = None, request: str | None = None) -> Post:
         async with self._lock:
             subject = base.subject if base else (subject or self.pick_subject(plan))
@@ -349,7 +360,7 @@ class Pipeline:
                 silent = wants_music(post.request)
             try:
                 await self._build(d, plan, post_id, subject, base, feedback, image_only,
-                                  prev_content, prev_photo, usage, fmt, silent)
+                                  prev_content, prev_photo, usage, fmt, silent, text_only=text_only and bool(base))
             except Exception:
                 # Leave nothing stuck in "generating": drop a new row, restore a regenerated one.
                 with db.session() as s:
@@ -361,7 +372,7 @@ class Pipeline:
                         post.status = PostStatus.draft
                 raise
             post = self.get(post_id)
-        sent = await self.notifier.send_draft(post, self.slot_for(d).astimezone(self.s.tz))
+        sent = await self.notifier.send_draft(post, self.post_slot(post).astimezone(self.s.tz))
         if sent:
             with db.session() as s:
                 p = s.get(Post, post_id)
@@ -372,16 +383,26 @@ class Pipeline:
     async def _build(self, d: date, plan: content.DayPlan, post_id: int, subject: str, base: Post | None,
                      feedback: str | None, image_only: bool, prev_content: dict[str, Any],
                      prev_photo: dict[str, Any] | None, usage: dict[str, Any], fmt: str = "single",
-                     silent: bool = False) -> None:
+                     silent: bool = False, text_only: bool = False) -> None:
+        text_only = text_only and bool(prev_content)
         if image_only and prev_content:
             draft = PostDraft.model_validate(prev_content)
             issues = list(base.review_issues if base else [])
         else:
-            draft, issues, u = await self._write(plan, subject, feedback, prev_content or None, fmt)
+            keep = {k: prev_content[k] for k in IMAGE_FIELDS if k in prev_content} if text_only else None
+            draft, issues, u = await self._write(plan, subject, feedback, prev_content or None, fmt, keep=keep)
             usage[f"rev{(base.revision + 1) if base else 1}"] = u
+        if text_only:  # the images on disk already show this text: nothing to render
+            with db.session() as s:
+                post = s.get(Post, post_id)
+                post.content = draft.model_dump()
+                post.review_issues = issues
+                post.usage = usage
+                post.status = PostStatus.draft
+            return
 
         photo_info, photo_path = None, None
-        if plan.template == "photo":
+        if plan.template in content.PHOTO_TEMPLATES:
             photo_info, photo_path = await self._photo(draft, exclude_current=prev_photo if image_only else None)
         elif plan.template == "feature" and image_only:
             draft = self._next_screen(subject, draft)
@@ -414,7 +435,9 @@ class Pipeline:
             post.status = PostStatus.draft
 
     async def _write(self, plan: content.DayPlan, subject: str, feedback: str | None,
-                     previous: dict[str, Any] | None, fmt: str = "single") -> tuple[PostDraft, list[str], dict[str, Any]]:
+                     previous: dict[str, Any] | None, fmt: str = "single",
+                     keep: dict[str, Any] | None = None) -> tuple[PostDraft, list[str], dict[str, Any]]:
+        """`keep`: fields kept as they were in the previous version (a text-only rewrite)."""
         recent = [{"date": p.for_date.isoformat(), "theme": p.theme, "headline": p.content.get("headline", ""),
                    "hook": p.content.get("hook", "")} for p in self.recent() if p.content]
         brief = Brief(theme=plan.theme, label=plan.label, template=plan.template, guidance=plan.guidance,
@@ -422,11 +445,12 @@ class Pipeline:
                       feedback=feedback, previous=previous, format=fmt, rules=self.rules(),
                       past_feedback=self.past_feedback(), examples=self.best_examples(),
                       rejected=self.rejected_hooks(plan.theme), season=content.season(self.today().month),
-                      stories=content.stories(), screens=self._slide_screens(plan, subject))
+                      stories=content.stories(), screens=self._slide_screens(plan, subject),
+                      text_only=keep is not None)
         if self.claude is None:
             raise GenerationError("Claude client not configured (ANTHROPIC_API_KEY)")
         draft, u1 = await generate_draft(brief, self.claude)
-        draft = normalize(draft)
+        draft = normalize(PostDraft.model_validate({**draft.model_dump(), **(keep or {})}))
         issues, u2 = await review(draft, plan.template, self.claude if self.review_with_claude else None, fmt)
         usage = {"write": u1, "review": u2}
         if issues:
@@ -435,7 +459,7 @@ class Pipeline:
             brief.review_issues = issues
             brief.previous = draft.model_dump()
             draft2, u3 = await generate_draft(brief, self.claude)
-            draft2 = normalize(draft2)
+            draft2 = normalize(PostDraft.model_validate({**draft2.model_dump(), **(keep or {})}))
             issues2, u4 = await review(draft2, plan.template, self.claude if self.review_with_claude else None,
                                       fmt)
             usage.update(fix=u3, review2=u4)
@@ -468,12 +492,35 @@ class Pipeline:
         i = screens.index(draft.screen) if draft.screen in screens else -1
         return draft.model_copy(update={"screen": screens[(i + 1) % len(screens)]})
 
-    def slot_for(self, d: date) -> datetime:
+    def slot_for(self, d: date, at: time | None = None) -> datetime:
         """When an approved post for `d` goes out: its slot, or now if that passed."""
-        return max(self.slot(d), self.now() + timedelta(minutes=1))
+        return max(self.slot(d, at), self.now() + timedelta(minutes=1))
+
+    def post_slot(self, post: Post) -> datetime:
+        """slot_for with the hour you picked for this post, if any."""
+        return self.slot_for(post.for_date, post_time(post))
+
+    async def set_publish_time(self, post_id: int, at: time) -> Post:
+        """🕐: publish this post at another hour on its day. Works on drafts and on
+        approved posts not yet sent. An hour that has already passed is refused, so
+        an approved post never goes out by surprise."""
+        with db.session() as s:
+            post = s.get(Post, post_id)
+            if post is None or post.status not in (PostStatus.draft, PostStatus.approved):
+                raise ValueError(f"#{post_id} nu mai poate fi reprogramat")
+            if self.slot(post.for_date, at) <= self.now():
+                raise ValueError(f"ora {at:%H:%M} din {post.for_date:%d.%m} a trecut deja")
+            post.publish_time = f"{at:%H:%M}"
+            if post.status == PostStatus.approved:
+                post.scheduled_for = self.slot(post.for_date, at)
+                post.next_attempt_at = post.scheduled_for
+        return self.get(post_id)
 
     # --------------------------------------------------------------- actions
-    async def regenerate(self, post_id: int, feedback: str | None = None, image_only: bool = False) -> Post:
+    async def regenerate(self, post_id: int, feedback: str | None = None, image_only: bool = False,
+                         text_only: bool = False) -> Post:
+        """New text and images; `image_only`: same text, another photo/screenshot;
+        `text_only`: new captions and hashtags, the images stay exactly as they are."""
         post = self.get(post_id)
         if not post or post.status != PostStatus.draft:
             raise ValueError(f"post {post_id} is not a draft")
@@ -486,7 +533,8 @@ class Pipeline:
                 p.feedback = [*(p.feedback or []), feedback.strip()]
         await self.notifier.mark(post, "→ regenerez")
         try:
-            return await self._generate(post.for_date, plan, base=post, feedback=feedback, image_only=image_only)
+            return await self._generate(post.for_date, plan, base=post, feedback=feedback, image_only=image_only,
+                                        text_only=text_only)
         except Exception as e:
             with db.session() as s:
                 p = s.get(Post, post_id)
@@ -500,7 +548,7 @@ class Pipeline:
             if post.status != PostStatus.draft:
                 return post
             post.status = PostStatus.approved
-            post.scheduled_for = self.slot_for(post.for_date)
+            post.scheduled_for = self.post_slot(post)
             post.next_attempt_at = post.scheduled_for
         post = self.get(post_id)
         local = as_utc(post.scheduled_for).astimezone(self.s.tz)

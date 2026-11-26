@@ -63,6 +63,8 @@ class Post(Base):
     telegram_chat_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     telegram_message_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
 
+    # "HH:MM" when you picked another publish hour for this post (🕐); else PUBLISH_TIME.
+    publish_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     fb_post_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     ig_container_id: Mapped[str | None] = mapped_column(String(100), nullable=True)

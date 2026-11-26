@@ -42,6 +42,7 @@ NEW_POST_COLUMNS = [
     ("metrics", "JSON NOT NULL DEFAULT '{}'"),
     ("metrics_at", "DATETIME"),
     ("request", "TEXT"),
+    ("publish_time", "VARCHAR(5)"),
 ]
 
 

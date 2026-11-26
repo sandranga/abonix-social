@@ -1,8 +1,8 @@
 # Abonix Social
 
-The daily social media agent for Abonix. Every morning it writes a Romanian
+The social media agent for Abonix. Three mornings a week it writes a Romanian
 post with Claude, builds the image from a brand template (real app screenshots,
-or a stock photo from Pixabay on Thursdays), and sends it to you on Telegram. You approve,
+or a stock photo from Pixabay on Mondays and Wednesdays), and sends it to you on Telegram. You approve,
 regenerate, or skip. Approved posts go to the Abonix Facebook Page and Instagram
 account at the publish time.
 
@@ -15,10 +15,11 @@ straight to the Meta Graph API.
 08:00  calendar theme + season + your rules + what worked -> Claude (text, JSON)
        -> rule checks + Claude review
        -> image / carousel slides / reel (Playwright -> JPEG, ffmpeg -> MP4)
-       -> Telegram: ✅ Aprob  ⏭ Sar peste  🔄 Regenerează  🖼 Altă imagine
+       -> Telegram: ✅ Aprob  ⏭ Sar peste  🔄 Regenerează  ✏️ Doar textul  🖼 Altă imagine
+                    🕐 Altă oră (publish at another hour; or reply with "21:15")
                     📲 Public eu din aplicație (files + captions, you post it)
                     (or reply with instructions: "titlul mai scurt")
-18:30  approved -> upload to R2 -> Instagram (container -> publish) + Facebook
+18:30  approved (or at the hour you picked) -> upload to R2 -> Instagram (container -> publish) + Facebook
        retries 10 min / 30 min / 2 h, then alerts you; never publishes twice
 21:00  Insights for the last 30 days' posts -> what worked feeds the next drafts
 Mon 09:00  weekly report in Telegram
@@ -28,13 +29,14 @@ Mon 09:00  weekly report in Telegram
 
 | Day | Theme | Cover template | Format |
 |---|---|---|---|
-| Mon | One Abonix feature | Real screenshot in a browser or phone frame | Carousel |
-| Tue | Practical tip for owners | Big quote | Reel |
-| Wed | Excel/notebook vs Abonix | Split | Carousel |
-| Thu | For one type of club | Stock photo (Pixabay) + headline | Single image |
-| Fri | A plan and its price | Offer card (price taken from `product.yaml`) | Single image |
-| Sat | A number from the product | Big number (only from `facts.yaml`) | Single image |
-| Sun | No post | | |
+| Mon | Problem and solution (Excel/notebook vs Abonix) | Only the problem, over a stock photo that shows it; the slides bring the solution | Carousel |
+| Wed | For one type of club | Stock photo (Pixabay) + headline | Single image |
+| Sun | One Abonix feature | Real screenshot in a browser or phone frame | Carousel |
+| Tue, Thu, Fri, Sat | No post | | |
+
+The themes that are no longer scheduled (tip, offer, number, split) live under
+`unscheduled:` in `calendar.yaml`: `/post` still uses their instructions for that
+kind of cover, and older drafts with those themes can still be regenerated.
 
 **Formats** (`format:` per day in `calendar.yaml`): a *carousel* is the cover,
 2–4 slides with one idea each, and a final "link în bio" slide. A *reel* is the
@@ -136,14 +138,14 @@ not include API access; the API is billed separately, pay as you go.
 
 Defaults: `claude-sonnet-5-5` writes, `claude-haiku-5-5` reviews.
 
-### 3. Stock photos (Thursday posts only)
+### 3. Stock photos (Monday and Wednesday posts)
 1. Sign up at **pixabay.com**, then open https://pixabay.com/api/docs/. Your key
    is shown in the *Parameters* section once you're logged in → `PIXABAY_API_KEY`.
 2. That's it. Photos are downloaded and credited ("Foto: name / Pixabay"),
    as Pixabay's terms ask.
 
 If you already have a Pexels key, `PEXELS_API_KEY` still works (Pexels has
-paused new keys). Without either key, everything except the Thursday post works.
+paused new keys). Without either key, only the Sunday post works.
 
 ### 4. Cloudflare R2 (image hosting for Meta)
 1. Cloudflare dashboard → **R2** → *Create bucket* `abonix-social`.
@@ -212,8 +214,15 @@ After any edit to `.env`, run `docker compose up -d --force-recreate`.
 `/extra joi` an extra post with another day's theme (luni … sâmbătă) · `/status` ·
 `/post TEXT` a post written now from your own request, in your own words: Claude reads it and picks the format (reel, carousel, one image) and the cover (app screenshots, stock photo, price card...), e.g. `/post vreau un reel despre tableta de la intrare, cu capturi din aplicație` · `/raport` what worked in the last 30 days · `/regula TEXT` · `/reguli` ·
 `/sterge_regula N` · `/pauza` / `/reia` stop/resume automation ·
-`/verifica` Meta token + IG quota · reply to a draft with text → regenerate with
-those instructions (and remember them for later posts).
+`/verifica` Meta token + IG quota · `/ora 12 20:00` publish post #12 at 20:00 on its
+day (also after approval; an hour that has passed is refused) · reply to a draft with
+text → regenerate with those instructions (and remember them for later posts); reply
+with just an hour (`21:15`) → publish at that hour.
+
+Draft buttons: **🔄 Regenerează** new text and images · **✏️ Doar textul** new captions
+and hashtags, the images stay exactly as they are · **🖼 Altă imagine** same text,
+another photo or screenshot · **🕐 Altă oră** pick the publish hour (08:00 … 21:30);
+for any other hour, reply to the draft with it.
 
 ## Local development
 
@@ -222,7 +231,7 @@ py -3.12 -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt
 .venv/Scripts/python -m playwright install chromium
 .venv/Scripts/python -m pytest              # no keys needed
 .venv/Scripts/python -m app.cli samples     # every template, carousel slides and a reel into data/samples/
-.venv/Scripts/python -m app.cli draft --date 2026-11-09   # one real draft (needs Claude, plus Pixabay for Thursdays)
+.venv/Scripts/python -m app.cli draft --date 2026-11-09   # one real draft (needs Claude, plus Pixabay for Mondays and Wednesdays)
 .venv/Scripts/python -m app.cli week        # 7 drafts, plan step 3 check
 ```
 
