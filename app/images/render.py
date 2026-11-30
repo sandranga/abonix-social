@@ -21,15 +21,8 @@ log = logging.getLogger(__name__)
 WIDTH, HEIGHT = 1080, 1350
 TEMPLATES = {"feature", "quote", "split", "photo", "problem", "offer", "number"}
 
-KICKERS = {
-    "feature": "Funcționalitate",
-    "tip": "Sfatul săptămânii",
-    "problem_solution": "Problemă și soluție",
-    "club_type": "Pentru cluburi",
-    "offer": "Prețuri",
-    "number": "Pe scurt",
-    "custom": "Abonix",
-}
+# Nothing on the images says what kind of post it is or which slide it is:
+# the theme, format and slide count are only for you, in Telegram.
 
 _env = Environment(
     loader=FileSystemLoader(TEMPLATES_DIR),
@@ -59,7 +52,6 @@ def build_context(template: str, theme: str, subject: str, draft: dict[str, Any]
         "assets": ASSETS_DIR.as_uri(),
         "template": template,
         "accent": draft.get("accent") or "indigo",
-        "kicker": KICKERS.get(theme, "Abonix"),
         "headline": draft["headline"],
         "subline": draft["subline"],
         "points": draft.get("points") or [],
@@ -70,7 +62,6 @@ def build_context(template: str, theme: str, subject: str, draft: dict[str, Any]
         screens = feat.get("screens") or content.all_screens()
         screen = draft.get("screen") if draft.get("screen") in screens else screens[0]
         ctx.update(screen=screen, screen_kind=screen_kind(screen))
-        ctx["kicker"] = feat.get("name", ctx["kicker"])
     elif template == "offer":
         off = content.offer(subject)
         if not off:
@@ -83,9 +74,7 @@ def build_context(template: str, theme: str, subject: str, draft: dict[str, Any]
             raise ValueError(f"{template} template needs a photo")
         ctx["photo_src"] = photo_path.resolve().as_uri()
         ctx["photo_credit"] = photo_credit
-        if template == "problem":  # the cover shows only the problem
-            ctx["kicker"] = "Problema"
-        elif ctx["accent"] in ("dark", "gradient"):  # the photo gets a solid brand tint
+        if template != "problem" and ctx["accent"] in ("dark", "gradient"):  # the photo gets a solid brand tint
             ctx["accent"] = "indigo"
     return ctx
 
@@ -134,7 +123,7 @@ def slide_pages(theme: str, draft: dict[str, Any], out_stem: Path) -> list[tuple
     slides = draft.get("slides") or []
     total = len(slides) + 2  # cover + slides + final
     accent = draft.get("accent") or "indigo"
-    base = {"assets": ASSETS_DIR.as_uri(), "accent": accent, "kicker": KICKERS.get(theme, "Abonix"), "total": total}
+    base = {"assets": ASSETS_DIR.as_uri(), "accent": accent, "total": total}
     pages = []
     for i, sl in enumerate(slides, start=2):
         screen = sl.get("screen")

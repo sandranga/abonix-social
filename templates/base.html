@@ -42,12 +42,8 @@ body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: var(--ink);
 .dots { position: absolute; width: 260px; height: 160px; opacity: .25; pointer-events: none;
   background-image: radial-gradient(rgba(255,255,255,.9) 2.5px, transparent 2.6px); background-size: 26px 26px; }
 
-.kicker { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start;
-  font-size: 26px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
-  padding: 12px 22px; border-radius: 999px; background: rgba(255,255,255,.16); }
-.accent-light .kicker { background: rgba(79,70,229,.1); color: var(--indigo); }
-/* Dark posts: light indigo accents (they read on dark), secondary text in #cbd5e1. */
-.accent-dark .kicker { background: rgba(129,140,248,.16); color: var(--indigo-light); }
+/* No labels, post types or slide numbers on the images: those stay in Telegram. */
+/* Dark posts: secondary text in #cbd5e1. */
 .accent-dark .sub { color: var(--text-2); opacity: 1; }
 
 h1 { font-size: 92px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; margin-top: 36px; }

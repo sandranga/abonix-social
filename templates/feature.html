@@ -34,7 +34,6 @@
 <div class="ring" style="width:380px;height:380px;left:-150px;bottom:260px"></div>
 <div class="{{ 'with-' ~ screen_kind if screen_kind in ('phone', 'tablet') else '' }}" style="display:contents">
   <div class="text-col">
-    <div class="kicker">{{ kicker }}</div>
     <h1 class="{{ 'long' if headline|length > 28 }}">{{ headline }}</h1>
     <p class="sub">{{ subline }}</p>
     {% if screen_kind in ('phone', 'tablet') %}{{ points_list(points) }}{% endif %}

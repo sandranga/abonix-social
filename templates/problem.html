@@ -8,10 +8,7 @@
 .shade { position: absolute; left: 0; right: 0; top: 0; height: 902px;
   background: linear-gradient(180deg, rgba(15,23,42,.25) 0%, rgba(15,23,42,.1) 30%, rgba(15,23,42,.55) 62%, var(--ink) 100%); }
 .text { position: absolute; left: 84px; right: 84px; bottom: 190px; }
-.tpl-problem .kicker { background: rgba(15,23,42,.55); backdrop-filter: blur(6px); }
-.tpl-problem .kicker::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--red);
-  box-shadow: 0 0 0 6px rgba(220,38,38,.25); }
-.tpl-problem h1 { font-size: 90px; margin-top: 30px; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+.tpl-problem h1 { font-size: 90px; margin-top: 0; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
 .tpl-problem h1.long { font-size: 78px; }
 .tpl-problem .sub { color: var(--text-2); opacity: 1; }
 .swipe { position: absolute; right: 84px; bottom: 64px; font-size: 26px; font-weight: 700; color: var(--indigo-light);
@@ -24,7 +21,6 @@
 <div class="photo" style="background-image:url('{{ photo_src }}')"></div>
 <div class="shade"></div>
 <div class="text">
-  <div class="kicker">{{ kicker }}</div>
   <h1 class="{{ 'long' if headline|length > 28 }}">{{ headline }}</h1>
   <p class="sub">{{ subline }}</p>
 </div>
