@@ -51,8 +51,7 @@ async def cmd_samples(_args) -> None:
     for i, smp in enumerate(SAMPLES):
         p = out / f"{i}-{smp['template']}.jpg"
         await render_post(smp["template"], smp["theme"], smp["subject"], smp["draft"], p,
-                          photo if smp["template"] in ("photo", "problem") else None,
-                          "Fotograf" if smp["template"] in ("photo", "problem") else None)
+                          photo if smp["template"] in ("photo", "problem") else None)
         print(p)
     # A carousel's slides after the cover, and the same slides as a reel.
     cover = out / "0-feature.jpg"

@@ -44,8 +44,8 @@ def screen_kind(screen: str | None) -> str:
     return "phone" if ratio > 1.6 else "tablet"
 
 
-def build_context(template: str, theme: str, subject: str, draft: dict[str, Any], photo_path: Path | None = None,
-                  photo_credit: str | None = None) -> dict[str, Any]:
+def build_context(template: str, theme: str, subject: str, draft: dict[str, Any],
+                  photo_path: Path | None = None) -> dict[str, Any]:
     if template not in TEMPLATES:
         raise ValueError(f"unknown template {template}")
     ctx: dict[str, Any] = {
@@ -73,7 +73,6 @@ def build_context(template: str, theme: str, subject: str, draft: dict[str, Any]
         if photo_path is None:
             raise ValueError(f"{template} template needs a photo")
         ctx["photo_src"] = photo_path.resolve().as_uri()
-        ctx["photo_credit"] = photo_credit
         if template != "problem" and ctx["accent"] in ("dark", "gradient"):  # the photo gets a solid brand tint
             ctx["accent"] = "indigo"
     return ctx
@@ -113,8 +112,8 @@ async def html_to_jpeg(html: str, out: Path, quality: int = 90) -> Path:
 
 
 async def render_post(template: str, theme: str, subject: str, draft: dict[str, Any], out: Path,
-                      photo_path: Path | None = None, photo_credit: str | None = None) -> Path:
-    ctx = build_context(template, theme, subject, draft, photo_path, photo_credit)
+                      photo_path: Path | None = None) -> Path:
+    ctx = build_context(template, theme, subject, draft, photo_path)
     return await html_to_jpeg(render_html(template, ctx), out)
 
 
@@ -136,11 +135,9 @@ def slide_pages(theme: str, draft: dict[str, Any], out_stem: Path) -> list[tuple
 
 
 async def render_set(template: str, theme: str, subject: str, draft: dict[str, Any], cover: Path,
-                     photo_path: Path | None = None, photo_credit: str | None = None,
-                     with_slides: bool = False) -> list[Path]:
+                     photo_path: Path | None = None, with_slides: bool = False) -> list[Path]:
     """The cover, plus (for carousels and reels) the slides, all with one browser."""
-    ctx = build_context(template, theme, subject, draft, photo_path, photo_credit)
-    ctx["has_slides"] = with_slides
+    ctx = build_context(template, theme, subject, draft, photo_path)
     pages = [(render_html(template, ctx), cover)]
     if with_slides:
         pages += slide_pages(theme, draft, cover.with_suffix(""))

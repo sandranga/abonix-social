@@ -13,8 +13,6 @@
 .card li { display: flex; gap: 18px; align-items: center; font-size: 32px; font-weight: 600; }
 .card .ic { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--indigo); display: grid; place-items: center; }
 .card .ic svg { width: 24px; height: 24px; }
-.badge { position: absolute; top: -26px; right: 48px; background: var(--sky); color: #fff; font-size: 24px; font-weight: 800;
-  padding: 12px 22px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; box-shadow: 0 10px 30px rgba(14,165,233,.5); }
 {% endblock %}
 {% block body %}
 <div class="blob" style="width:560px;height:560px;right:-220px;top:-180px"></div>
@@ -22,7 +20,6 @@
 <h1 class="{{ 'long' if headline|length > 28 }}">{{ headline }}</h1>
 <p class="sub">{{ subline }}</p>
 <div class="card">
-  {% if offer.key == 'growth' %}<div class="badge">Cel mai ales</div>{% endif %}
   <div class="plan">{{ offer.name }}</div>
   <div class="price"><b>{{ offer.price_ron }}</b><span>RON / lună</span></div>
   <div class="limit">{{ offer.limit_label }}</div>

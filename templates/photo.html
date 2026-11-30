@@ -10,7 +10,6 @@
 .tint-sky .shade { background: linear-gradient(180deg, rgba(2,132,199,0) 0%, rgba(2,132,199,.2) 38%, rgba(2,132,199,.8) 64%, rgba(15,23,42,.97) 100%); }
 .text { position: absolute; left: 84px; right: 84px; bottom: 170px; }
 .tpl-photo h1 { font-size: 88px; text-shadow: 0 4px 30px rgba(0,0,0,.3); }
-.credit { position: absolute; top: 28px; right: 32px; font-size: 16px; opacity: .65; }
 {% endblock %}
 {% block body %}
 <div class="photo" style="background-image:url('{{ photo_src }}')"></div>
@@ -20,5 +19,4 @@
   <p class="sub">{{ subline }}</p>
   {{ points_list(points) }}
 </div>
-{% if photo_credit %}<div class="credit">Foto: {{ photo_credit }}</div>{% endif %}
 {% endblock %}

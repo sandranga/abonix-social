@@ -144,8 +144,9 @@ Defaults: `claude-sonnet-5-5` writes, `claude-haiku-5-5` reviews.
 ### 3. Stock photos (Monday and Wednesday posts)
 1. Sign up at **pixabay.com**, then open https://pixabay.com/api/docs/. Your key
    is shown in the *Parameters* section once you're logged in → `PIXABAY_API_KEY`.
-2. That's it. Photos are downloaded and credited ("Foto: name / Pixabay"),
-   as Pixabay's terms ask.
+2. That's it. Photos are downloaded to the server (Pixabay asks for no hotlinking).
+   Credit isn't required, so nothing is written on the image; the photographer is
+   shown in the Telegram draft.
 
 If you already have a Pexels key, `PEXELS_API_KEY` still works (Pexels has
 paused new keys). Without either key, only the Sunday post works.

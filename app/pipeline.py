@@ -19,7 +19,7 @@ from app.generate.request import wants_music
 from app.generate.review import normalize, review
 from app.generate.schemas import PostDraft
 from app.generate.text import Brief, GenerationError, generate_draft
-from app.images.providers import ImageError, ImageProvider, credit_line
+from app.images.providers import ImageError, ImageProvider
 from app.images.render import render_set
 from app.images.video import make_reel, pick_music
 from app.models import KV, Post, PostStatus, PublishLog
@@ -415,7 +415,7 @@ class Pipeline:
                 sl.model_copy(update={"screen": sl.screen if sl.screen in known else None}) for sl in draft.slides]})
         out = self.s.media_dir / f"{d:%Y-%m-%d}-p{post_id}-v{(base.revision + 1) if base else 1}.jpg"
         images = await render_set(plan.template, plan.theme, subject, draft.model_dump(), out, photo_path,
-                                  credit_line(photo_info), with_slides=fmt in ("carousel", "reel"))
+                                  with_slides=fmt in ("carousel", "reel"))
         if fmt == "reel":
             music = None if silent else pick_music(post_id)  # silent: you add the music in the app
             media = [await make_reel(images, out.with_suffix(".mp4"), music)]
